@@ -1,0 +1,50 @@
+porque quando n passa de 5 ex 6 4 4 ele demora pra caralho?                                            
+                                                              
+● É a explosão combinatória clássica de backtracking. Os números:                                        
+                                                                  
+  Tamanho do tabuleiro vs. universo de busca                                                             
+   
+  ┌───────────────┬───────────────────────┬─────────────────────────┬─────────────┐                      
+  │     Caso      │ Conjuntos de posições │ Rotulagens por conjunto │ Total bruto │
+  ├───────────────┼───────────────────────┼─────────────────────────┼─────────────┤
+  │ n=4, b=3, c=3 │ C(16, 6) = 8 008      │ 2⁶ = 64                 │ ~512 K      │
+  ├───────────────┼───────────────────────┼─────────────────────────┼─────────────┤
+  │ n=5, b=3, c=3 │ C(25, 6) = 177 100    │ 64                      │ ~11 M       │
+  ├───────────────┼───────────────────────┼─────────────────────────┼─────────────┤
+  │ n=6, b=4, c=4 │ C(36, 8) = 30 260 340 │ 2⁸ = 256                │ ~7,7 G      │
+  └───────────────┴───────────────────────┴─────────────────────────┴─────────────┘
+
+  De n=5 pra n=6 com 1 peça a mais por gangue, o universo cresce ~700×. A poda corta MUITO, mas mesmo
+  passando, sobram centenas de milhões de estados a visitar.
+
+  Custo por estado em Python
+
+  Cada chamada recursiva faz pelo menos um viu_aliado, que percorre 8 direções, cada uma andando até n
+  células. Isso são ~50 operações por nó, e Python faz cerca de 10⁷ operações simples por segundo. Conta:
+
+  - 7,7 G estados × 50 ops ÷ 10⁷ ops/s = ~38 mil segundos se nenhum ramo fosse podado.
+  - Com a poda matando ~99% dos ramos, ainda sobram dezenas de minutos a horas.
+
+  O que aceleraria — e por que não está aí
+
+  Para o desafio o que pediram foi código simples. As otimizações conhecidas existem mas todas tiram a
+  simplicidade:
+
+  1. Simetria de gangue: salao n b c = salao n c b (basta trocar B↔C). Conta uma só e dobra. Cuidado se b
+   == c porque algumas configurações são "auto-simétricas" e seriam contadas duas vezes.
+  2. Simetrias do tabuleiro: rotações e reflexões — divide por até 8.
+  3. Contar inimigos incrementalmente: cada vez que coloca uma peça, atualiza um contador por peça em vez
+   de re-andar 8 direções na folha. Elimina a varredura final.
+  4. Bitmasks: representar tabuleiro como inteiros e usar AND/OR no lugar de loops Python. Ganha 10–100×.
+  5. Reescrever em C/Rust ou compilar com numba/cython. Mais 10–100×.
+  6. Ordenar peças por restrição: começar pelas células com menos opções (heurística MRV de constraint
+  satisfaction).
+
+  Cada uma dessas duplica/triplica o tamanho do código e fica menos didática.
+
+  Sugestão pragmática
+
+  Se você só quer testar correção, fique em casos pequenos (até n=5 com poucas peças). Se você precisa
+  rodar os casos do enunciado (10 5 5!), as 3 versões atuais não vão dar conta em tempo razoável — aí dá
+  pra eu escrever uma versão "performance" que junta simetria de gangue + tabuleiro + bitmask, sem o
+  compromisso de ser simples e didática. Você quer isso, ou está bom assim?
